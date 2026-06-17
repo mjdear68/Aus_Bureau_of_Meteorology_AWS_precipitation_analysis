@@ -1,0 +1,77 @@
+---
+title: "Mt Boyce Precipitation 2000 to 2025"
+author: "Michael Dear"
+date: 2026-06-17
+date-modified: 2026-06-17
+format: html
+---
+
+## Introduction
+
+Within the chosen locality, the period 2000 to 2019 (pd1) consisted of several dry and wet cycles, culminating in a major drought and bushfire season in the summer of 2019. The end of the drought at the beginning of 2020 signaled a period of above-average rainfall for several years before returning to a more average rainfall pattern by the end of 2025 (pd2). This project compares the annual and monthly rainfall for the two periods.
+
+### Objectives
+
+1. Compare annual and monthly precipitation for the periods 2000 to 2019 and 2020 to 2025 at the Mt Boyce Automatic Weather Station (AWS 063292).
+2. Create a reusable code framework for similar analyses.
+
+### Data
+
+The data was sourced from the Australian Bureau of Meteorology's ["Climate Data Online"](https://www.bom.gov.au/climate/data/) portal on 2026-06-17. The parameters were:
+1. Monthly Rainfall
+2. Left blank
+3. Station Number 063292
+
+"All Years of Data" was selected from the AWS page. The downloaded file was unzipped into the `data/` folder in this project.
+
+The downloaded data contained the following files:
+| Filename | Description |
+| -------- | ----------- |
+| IDCJAC0001_063292_Data1.csv | Monthly total rainfall (mm) in long format |
+| IDCJAC0001_063292_Data12.csv | Monthly total rainfall (mm) in wide format |
+| IDCJAC0001_063292_Note.txt | Notes about the data set |
+
+## Project Setup
+
+```{r}
+# Load required libraries
+library(tidyverse)
+
+# Define parameters
+pd1 <- c(2000,2019)
+pd2 <- c(2020,2025)
+
+# Set theme for plots
+theme_set(theme_minimal())
+```
+
+
+```{r}
+# Load and prepare the data
+
+precip_data <- read.csv("../data/IDCJAC0001_063292_Data1.csv") |> 
+  # Add a year-month time-series variable
+  mutate(month=ym(paste0(Year, "-", Month))) |> 
+  # Drop unwanted columns and rename remaining columns
+  select(month,precip=Monthly.Precipitation.Total..millimetres.) |> 
+  # Filter for the required period
+  filter(year(month) >= pd1[1] & year(month) <= pd2[2])
+
+glimpse(precip_data)
+```
+
+## Analysis
+
+### Time-series Plots
+
+```{r}
+# Time-series plot of whole data set
+precip_data |> 
+  ggplot(aes(x=month, y=precip)) +
+  geom_line() +
+  labs(title = "Plot of Monthly Precipitation 2000 to 2025", 
+       x="Month", 
+       y="Precipitation (mm)")
+
+```
+
