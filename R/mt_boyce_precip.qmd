@@ -12,7 +12,7 @@ Within the chosen locality, the period 2000 to 2019 (pd1) consisted of several d
 
 ### Objectives
 
-1. Compare annual and monthly precipitation for the periods 2000 to 2019 and 2020 to 2025 at the Mt Boyce Automatic Weather Station (AWS 063292).
+1. Analyse the annual and monthly precipitation anomalies for the Mt Boyce Automatic Weather Station (AWS 063292) using a 20 year (1995-2014) climatology.
 2. Create a reusable code framework for similar analyses.
 
 ### Data
@@ -38,8 +38,8 @@ The downloaded data contained the following files:
 library(tidyverse)
 
 # Define parameters
-pd1 <- c(2000,2019)
-pd2 <- c(2020,2025)
+RESPD <- c(1995,2025) # Research period
+CLIMPD <- c(1995,2025) # climatology period
 
 # Set theme for plots
 theme_set(theme_minimal())
@@ -47,32 +47,83 @@ theme_set(theme_minimal())
 
 
 ```{r}
-# Load and prepare the data
-
-precip_data <- read.csv("../data/IDCJAC0001_063292_Data1.csv") |> 
+# Load and prepare the monthly precipitation data
+precip_mth <- read.csv("../data/IDCJAC0001_063292_Data1.csv") |> 
   # Add a year-month time-series variable
   mutate(month=ym(paste0(Year, "-", Month))) |> 
   # Drop unwanted columns and rename remaining columns
   select(month,precip=Monthly.Precipitation.Total..millimetres.) |> 
   # Filter for the required period
-  filter(year(month) >= pd1[1] & year(month) <= pd2[2])
+  filter(year(month) >= RESPD[1] & year(month) <= RESPD[2])
 
-glimpse(precip_data)
+glimpse(precip_mth)
 ```
+
+```{r}
+# Make the annual precipitation time series
+precip_ann <- precip_mth |> 
+  group_by(year = year(month)) |> 
+  summarise(precip = sum(precip)) 
+
+# Calculate annual anomaly
+clim <- precip_ann |> 
+  filter(year >= CLIMPD[1] & year <= CLIMPD[2]) |> 
+  summarise(mean(precip)) |> 
+  unlist()
+
+precip_ann <- precip_ann |> 
+  mutate(anom = precip - clim)
+  
+
+glimpse(precip_ann)
+```
+
 
 ## Analysis
 
-## Time-series Plot
+## Time-series Plots
 
 ```{r}
-# Time-series plot of whole data set
-precip_data |> 
+# Time-series plot of monthly data
+precip_mth |> 
   ggplot(aes(x=month, y=precip)) +
   geom_line() +
-  labs(title = "Plot of Monthly Precipitation 2000 to 2025", 
+  labs(title = paste("Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
        x="Month", 
        y="Precipitation (mm)")
 
 ```
+
+
+```{r}
+# Time-series plot of annual data
+precip_ann |> 
+  ggplot(aes(x=year, y=precip)) +
+  geom_line() +
+  labs(title = paste("Plot of Annual Precipitation", RESPD[1], "to", RESPD[2]), 
+       x="Year", 
+       y="Precipitation (mm)")
+```
+
+
+```{r}
+# Plot of annual anomalies
+precip_ann |> 
+  ggplot(aes(x = year, y = anom, fill = anom >= 0)) +
+  geom_col() +
+  geom_vline(xintercept = CLIMPD[1], color = "grey", linetype = "dashed", linewidth = 0.5) +
+  annotate("text", x = CLIMPD[1], y = 30, label = "Start Climatology Period", color = "grey", 
+           hjust = -0.3, vjust = 1.25, angle = 90) +
+  geom_vline(xintercept = CLIMPD[2], color = "grey", linetype = "dashed", linewidth = 0.5) +
+  annotate("text", x = CLIMPD[2], y = 30, label = "End Climatology Period", color = "grey", 
+           hjust = -0.3, vjust = -0.5, angle = 90) +
+  labs(title = paste("Plot of Annual Precipitation Anomaly", RESPD[1], "to", RESPD[2]), 
+       subtitle = paste("Climatology", CLIMPD[1], "to", CLIMPD[2], "(mean =", round(clim), "mm)"),
+       x="Year", 
+       y="Precipitation Anomaly (mm)") +
+  scale_fill_manual(values = c("TRUE" = "deepskyblue4", "FALSE" = "firebrick")) +
+  theme(legend.position = "none")
+```
+
 
 
