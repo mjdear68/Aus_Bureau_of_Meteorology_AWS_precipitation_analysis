@@ -62,7 +62,7 @@ glimpse(precip_data)
 
 ## Analysis
 
-### Time-series Plots
+## Time-series Plot
 
 ```{r}
 # Time-series plot of whole data set
@@ -74,4 +74,5 @@ precip_data |>
        y="Precipitation (mm)")
 
 ```
+
 
