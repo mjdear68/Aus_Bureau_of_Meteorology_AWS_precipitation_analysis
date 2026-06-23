@@ -36,8 +36,10 @@ The downloaded data contained the following files:
 ```{r}
 # Load required libraries
 library(tidyverse)
-library(patchwork) # Plot layouts
-library(plotly) # Interactive plots
+library(tsibble) # Time-series data frames
+library(feasts) # Time-series functions
+library(ggtime) # Time-series plots
+
 
 # Define parameters
 RESPD <- c(1995,2025) # Research period
@@ -116,6 +118,15 @@ precip_ann |>
   scale_fill_manual(values = c("TRUE" = "deepskyblue4", "FALSE" = "firebrick")) +
   theme(legend.position = "none")
 
+```
+
+```{r}
+# ACF plot of annual precipitation
+precip_ann |> 
+  as_tsibble(index = year) |> 
+  ACF(precip, lag_max = 20) %>%
+  autoplot() +
+  labs(title = "ACF Plot of Annual Precipitation", y = "Autocorrelation")
 ```
 
 ### Monthly Time-series Plots
