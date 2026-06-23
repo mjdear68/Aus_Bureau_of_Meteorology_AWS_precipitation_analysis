@@ -36,6 +36,8 @@ The downloaded data contained the following files:
 ```{r}
 # Load required libraries
 library(tidyverse)
+library(patchwork) # Plot layouts
+library(plotly) # Interactive plots
 
 # Define parameters
 RESPD <- c(1995,2025) # Research period
@@ -81,7 +83,63 @@ glimpse(precip_ann)
 
 ## Analysis
 
-## Time-series Plots
+### Annual Time-series Plots
+
+
+```{r}
+# Time-series plot of annual data
+p <- precip_ann |> 
+  ggplot(aes(x=year, y = precip)) +
+  geom_line() +
+  labs(title = paste("Plot of Annual Precipitation", RESPD[1], "to", RESPD[2]), 
+       x="Year", 
+       y="Precipitation (mm)")
+
+# Display the interactive plot
+ggplotly(p)
+```
+
+
+```{r}
+# Plot of annual anomalies - static version
+precip_ann |> 
+  ggplot(aes(x = year, y = anom, fill = anom >= 0)) +
+  geom_col() +
+  geom_vline(xintercept = CLIMPD[1], color = "grey", linetype = "dashed", linewidth = 0.5) +
+  annotate("text", x = CLIMPD[1], y = 30, label = "Start Climatology Period", color = "grey",
+           hjust = -0.3, vjust = 1.25, angle = 90) +
+  geom_vline(xintercept = CLIMPD[2], color = "grey", linetype = "dashed", linewidth = 0.5) +
+  annotate("text", x = CLIMPD[2], y = 30, label = "End Climatology Period", color = "grey",
+           hjust = -0.3, vjust = -0.5, angle = 90) +
+  labs(title = paste0("Plot of Annual Precipitation Anomaly ", RESPD[1], " to ", RESPD[2]), 
+       subtitle = paste0("Climatology ", CLIMPD[1], " to ", CLIMPD[2], " (mean = ", round(clim), "mm)"),
+       x="Year", 
+       y="Precipitation Anomaly (mm)") +
+  scale_fill_manual(values = c("TRUE" = "deepskyblue4", "FALSE" = "firebrick")) +
+  theme(legend.position = "none")
+
+```
+```{r}
+# Plot of annual anomalies - interactive version
+p <- precip_ann |> 
+  ggplot(aes(x = year, y = anom, 
+             fill = anom >= 0,
+             text = paste0("Year: ", year, "<br>",
+                          "Precipitation: ", precip, "mm<br>"))) +
+  geom_col() +
+  labs(title = paste0("Plot of Annual Precipitation Anomaly ", RESPD[1], " to ", RESPD[2], "<br><sup>", "Climatology ", CLIMPD[1], " to ", CLIMPD[2], " (mean = ", round(clim), "mm)", "</sup>"), 
+       subtitle = paste("Climatology", CLIMPD[1], "to", CLIMPD[2], "(mean =", round(clim), "mm)"),
+       x="Year", 
+       y="Precipitation Anomaly (mm)") +
+  scale_fill_manual(values = c("TRUE" = "deepskyblue4", "FALSE" = "firebrick")) +
+  theme(legend.position = "none")
+
+# Display the interactive plot
+ggplotly(p, tooltip = "text")
+
+```
+
+### Monthly Time-series Plots
 
 ```{r}
 # Time-series plot of monthly data
@@ -93,37 +151,4 @@ precip_mth |>
        y="Precipitation (mm)")
 
 ```
-
-
-```{r}
-# Time-series plot of annual data
-precip_ann |> 
-  ggplot(aes(x=year, y=precip)) +
-  geom_line() +
-  labs(title = paste("Plot of Annual Precipitation", RESPD[1], "to", RESPD[2]), 
-       x="Year", 
-       y="Precipitation (mm)")
-```
-
-
-```{r}
-# Plot of annual anomalies
-precip_ann |> 
-  ggplot(aes(x = year, y = anom, fill = anom >= 0)) +
-  geom_col() +
-  geom_vline(xintercept = CLIMPD[1], color = "grey", linetype = "dashed", linewidth = 0.5) +
-  annotate("text", x = CLIMPD[1], y = 30, label = "Start Climatology Period", color = "grey", 
-           hjust = -0.3, vjust = 1.25, angle = 90) +
-  geom_vline(xintercept = CLIMPD[2], color = "grey", linetype = "dashed", linewidth = 0.5) +
-  annotate("text", x = CLIMPD[2], y = 30, label = "End Climatology Period", color = "grey", 
-           hjust = -0.3, vjust = -0.5, angle = 90) +
-  labs(title = paste("Plot of Annual Precipitation Anomaly", RESPD[1], "to", RESPD[2]), 
-       subtitle = paste("Climatology", CLIMPD[1], "to", CLIMPD[2], "(mean =", round(clim), "mm)"),
-       x="Year", 
-       y="Precipitation Anomaly (mm)") +
-  scale_fill_manual(values = c("TRUE" = "deepskyblue4", "FALSE" = "firebrick")) +
-  theme(legend.position = "none")
-```
-
-
 
