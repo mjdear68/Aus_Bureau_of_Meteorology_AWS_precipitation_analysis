@@ -88,15 +88,13 @@ glimpse(precip_ann)
 
 ```{r}
 # Time-series plot of annual data
-p <- precip_ann |> 
+precip_ann |> 
   ggplot(aes(x=year, y = precip)) +
   geom_line() +
   labs(title = paste("Plot of Annual Precipitation", RESPD[1], "to", RESPD[2]), 
        x="Year", 
        y="Precipitation (mm)")
 
-# Display the interactive plot
-ggplotly(p)
 ```
 
 
@@ -117,25 +115,6 @@ precip_ann |>
        y="Precipitation Anomaly (mm)") +
   scale_fill_manual(values = c("TRUE" = "deepskyblue4", "FALSE" = "firebrick")) +
   theme(legend.position = "none")
-
-```
-```{r}
-# Plot of annual anomalies - interactive version
-p <- precip_ann |> 
-  ggplot(aes(x = year, y = anom, 
-             fill = anom >= 0,
-             text = paste0("Year: ", year, "<br>",
-                          "Precipitation: ", precip, "mm<br>"))) +
-  geom_col() +
-  labs(title = paste0("Plot of Annual Precipitation Anomaly ", RESPD[1], " to ", RESPD[2], "<br><sup>", "Climatology ", CLIMPD[1], " to ", CLIMPD[2], " (mean = ", round(clim), "mm)", "</sup>"), 
-       subtitle = paste("Climatology", CLIMPD[1], "to", CLIMPD[2], "(mean =", round(clim), "mm)"),
-       x="Year", 
-       y="Precipitation Anomaly (mm)") +
-  scale_fill_manual(values = c("TRUE" = "deepskyblue4", "FALSE" = "firebrick")) +
-  theme(legend.position = "none")
-
-# Display the interactive plot
-ggplotly(p, tooltip = "text")
 
 ```
 
