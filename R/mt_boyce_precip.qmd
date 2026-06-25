@@ -120,14 +120,39 @@ precip_ann |>
 
 ```
 
+
+```{r}
+# Boxplot of monthly total precipitation by year
+precip_mth |> 
+  mutate(year = year(month), month = month(month)) |>
+  ggplot(aes(x = year, y = precip, group = year)) + 
+  geom_boxplot() +
+  labs(title = paste("Boxplot of Monthly Precipitation Per Year", RESPD[1], "to", RESPD[2]), 
+       x = "Year",
+       y = "Precipitation (mm)")
+```
+
 ```{r}
 # ACF plot of annual precipitation
 precip_ann |> 
   as_tsibble(index = year) |> 
   ACF(precip, lag_max = 20) %>%
   autoplot() +
-  labs(title = "ACF Plot of Annual Precipitation", y = "Autocorrelation")
+  labs(title = paste("ACF Plot of Annual Precipitation", RESPD[1], "to", RESPD[2]),
+       y = "Autocorrelation")
 ```
+
+```{r}
+# PACF plot of annual precipitation
+precip_ann |> 
+  as_tsibble(index = year) |> 
+  PACF(precip, lag_max = 20) %>%
+  autoplot() +
+  labs(title = paste("PACF Plot of Annual Precipitation", RESPD[1], "to", RESPD[2]), 
+       y = "Partial Autocorrelation")
+```
+
+
 
 ### Monthly Time-series Plots
 
