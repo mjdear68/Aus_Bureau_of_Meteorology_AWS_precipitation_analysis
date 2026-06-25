@@ -167,3 +167,67 @@ precip_mth |>
 
 ```
 
+```{r}
+# Time-series plots grouped by month
+precip_mth |> 
+  mutate(year = year(month), month = factor(month(month, label = TRUE, abbr = TRUE))) |> 
+  ggplot(aes(x = year, y = precip, group = month, colour = month)) +
+  geom_line() +
+  scale_colour_brewer(palette = "Set3") +
+  labs(title = paste("Precipitation Grouped by Month", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="Precipitation (mm)",
+       colour = "Month")
+
+```
+
+```{r}
+# Time-series plots grouped by month - facet
+precip_mth |> 
+  mutate(year = year(month), month = factor(month(month, label = TRUE, abbr = TRUE))) |> 
+  ggplot(aes(x = year, y = precip, group = month)) +
+  geom_line() +
+  facet_wrap(.~month, nrow = 4) +
+  labs(title = paste("Precipitation Grouped by Month", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="Precipitation (mm)")
+```
+
+```{r}
+# Boxplot of monthly total precipitation
+precip_mth |> 
+  mutate(year = year(month), month = factor(month(month, label = TRUE, abbr = TRUE))) |>
+  ggplot(aes(x = month, y = precip, group = month)) + 
+  geom_boxplot() +
+  labs(title = paste("Boxplot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
+       x = "Month",
+       y = "Precipitation (mm)")
+```
+
+```{r}
+# ACF plot of monthly precipitation
+mth <- "March"
+precip_mth |> 
+  filter(month(month, label = TRUE, abbr = FALSE) == mth) |> 
+  mutate(year = year(month)) |> 
+  select(year, precip) |> 
+  as_tsibble(index = year) |> 
+  ACF(precip, lag_max = 20) |> 
+  autoplot() +
+  labs(title = paste("ACF Plot of Precipitation for", mth, RESPD[1], "to", RESPD[2]),
+       y = "Autocorrelation")
+```
+
+```{r}
+# PACF plot of monthly precipitation
+mth <- "March"
+precip_mth |> 
+  filter(month(month, label = TRUE, abbr = FALSE) == mth) |> 
+  mutate(year = year(month)) |> 
+  select(year, precip) |> 
+  as_tsibble(index = year) |> 
+  PACF(precip, lag_max = 20) |> 
+  autoplot() +
+  labs(title = paste("PACF Plot of Precipitation for", mth, RESPD[1], "to", RESPD[2]),
+       y = "Autocorrelation")
+```
