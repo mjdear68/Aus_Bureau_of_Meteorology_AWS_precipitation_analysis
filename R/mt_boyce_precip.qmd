@@ -168,6 +168,30 @@ precip_mth |>
 ```
 
 ```{r}
+# ACF plot of monthly precipitation
+precip_mth |> 
+  mutate(month_idx = yearmonth(month)) |> # Use tsibble::yearmonth() to get a 1M index
+  select(month_idx, precip) |> 
+  as_tsibble(index = month_idx) |> 
+  ACF(precip, lag_max = 20) %>%
+  autoplot() +
+  labs(title = paste("ACF Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]),
+       y = "Autocorrelation")
+```
+
+```{r}
+# PACF plot of monthly precipitation
+precip_mth |> 
+  mutate(month_idx = yearmonth(month)) |> # Use tsibble::yearmonth() to get a 1M index
+  select(month_idx, precip) |> 
+  as_tsibble(index = month_idx) |> 
+  PACF(precip, lag_max = 20) %>%
+  autoplot() +
+  labs(title = paste("PACF Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]),
+       y = "Autocorrelation")
+```
+
+```{r}
 # Time-series plots grouped by month
 precip_mth |> 
   mutate(year = year(month), month = factor(month(month, label = TRUE, abbr = TRUE))) |> 
