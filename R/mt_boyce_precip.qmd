@@ -36,6 +36,7 @@ The downloaded data contained the following files:
 ```{r}
 # Load required libraries
 library(tidyverse)
+library(plotly) # Interactive plots
 library(tsibble) # Time-series data frames
 library(feasts) # Time-series functions
 library(ggtime) # Time-series plots
@@ -158,12 +159,14 @@ precip_ann |>
 
 ```{r}
 # Time-series plot of monthly data
-precip_mth |> 
+p <- precip_mth |> 
   ggplot(aes(x=month, y=precip)) +
   geom_line() +
   labs(title = paste("Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
        x="Month", 
        y="Precipitation (mm)")
+
+ggplotly(p)
 
 ```
 
@@ -206,6 +209,18 @@ precip_mth |>
 ```
 
 ```{r}
+# Seasonal plot
+# https://otexts.com/fpp3/seasonal-plots.html
+precip_mth |> 
+  mutate(month_idx = yearmonth(month)) |> # Use tsibble::yearmonth() to get a 1M index
+  select(month_idx, precip) |> 
+  as_tsibble(index = month_idx) |>
+  gg_season(labels = "both") +
+  labs(y = "Precipitation",
+       title = "Precipitation Seasonal plot")
+```
+
+```{r}
 # Time-series plots grouped by month - facet
 precip_mth |> 
   mutate(year = year(month), month = factor(month(month, label = TRUE, abbr = TRUE))) |> 
@@ -227,6 +242,9 @@ precip_mth |>
        x = "Month",
        y = "Precipitation (mm)")
 ```
+
+
+
 
 ```{r}
 # ACF plot of monthly precipitation
