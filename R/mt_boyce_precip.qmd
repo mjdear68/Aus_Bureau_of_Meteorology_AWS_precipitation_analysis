@@ -17,34 +17,27 @@ Within the chosen locality, the period 2000 to 2019 (pd1) consisted of several d
 
 ### Data
 
-The data was sourced from the Australian Bureau of Meteorology's ["Climate Data Online"](https://www.bom.gov.au/climate/data/) portal on 2026-06-17. The parameters were:
-1. Monthly Rainfall
+The data was sourced from the Australian Bureau of Meteorology's ["Climate Data Online"](https://www.bom.gov.au/climate/data/) portal on 2026-06-26. The parameters were:
+1. Daily Rainfall
 2. Left blank
 3. Station Number 063292
 
-"All Years of Data" was selected from the AWS page. The downloaded file was unzipped into the `data/` folder in this project.
+"All Years of Data" was selected from the AWS page. The downloaded file was unzipped into the `data/day/` folder in this project.
 
 The downloaded data contained the following files:
 | Filename | Description |
 | -------- | ----------- |
-| IDCJAC0001_063292_Data1.csv | Monthly total rainfall (mm) in long format |
-| IDCJAC0001_063292_Data12.csv | Monthly total rainfall (mm) in wide format |
-| IDCJAC0001_063292_Note.txt | Notes about the data set |
+| IDCJAC0009_063292_1800_Data.csv | Daily total rainfall (mm) in long format |
+| IDCJAC0009_063292_1800_Note.txt | Notes about the data set |
 
 ## Project Setup
 
 ```{r}
 # Load required libraries
 library(tidyverse)
-library(plotly) # Interactive plots
 library(tsibble) # Time-series data frames
 library(feasts) # Time-series functions
 library(ggtime) # Time-series plots
-
-
-# Define parameters
-RESPD <- c(1995,2025) # Research period
-CLIMPD <- c(1995,2025) # climatology period
 
 # Set theme for plots
 theme_set(theme_minimal())
@@ -53,18 +46,42 @@ theme_set(theme_minimal())
 
 ```{r}
 # Load and prepare the monthly precipitation data
-precip_mth <- read.csv("../data/IDCJAC0001_063292_Data1.csv") |> 
+precip <- read.csv("../data/day/IDCJAC0009_063292_1800_Data.csv", na.strings = "NA") |> 
   # Add a year-month time-series variable
-  mutate(month=ym(paste0(Year, "-", Month))) |> 
+  mutate(date=ymd(paste0(Year, "-", Month, "-", Day))) |> 
   # Drop unwanted columns and rename remaining columns
-  select(month,precip=Monthly.Precipitation.Total..millimetres.) |> 
-  # Filter for the required period
-  filter(year(month) >= RESPD[1] & year(month) <= RESPD[2])
+  select(date,precip=Rainfall.amount..millimetres.) |> 
+  # Convert to tsibble
+  as_tsibble(index = date)
 
-glimpse(precip_mth)
+glimpse(precip)
 ```
 
 ```{r}
+# Annual time-series plot of NA
+precip |> 
+  index_by(year = year(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(na = sum(is.na(precip))) |> 
+  autoplot() +
+  labs(title = paste0("NA Per Year ", RESPD[1], " to ", RESPD[2]),
+       x = "Year",
+       y = "Total NA")
+```
+
+```{r}
+# Set parameters
+RESPD <- c(1998,2025) # Research period
+CLIMPD <- c(1998,2025) # climatology period
+
+# Filter for the research period
+precip <- precip |> 
+  filter(year(date) >= RESPD[1] & year(date) <= RESPD[2])
+```
+
+
+
+```{r}
+# To be deleted
 # Make the annual precipitation time series
 precip_ann <- precip_mth |> 
   group_by(year = year(month)) |> 
@@ -86,22 +103,32 @@ glimpse(precip_ann)
 
 ## Analysis
 
-### Annual Time-series Plots
-
+### Time-series Plots
 
 ```{r}
-# Time-series plot of annual data
-precip_ann |> 
-  ggplot(aes(x=year, y = precip)) +
-  geom_line() +
+# Time-series plot of annual precipitation
+precip |> 
+  index_by(year = year(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = sum(precip, na.rm = TRUE)) |> # na.rm = TRUE is required due to missing data
+  autoplot() +
   labs(title = paste("Plot of Annual Precipitation", RESPD[1], "to", RESPD[2]), 
        x="Year", 
        y="Precipitation (mm)")
-
 ```
 
+```{r}
+# Time-series plot of monthly precipitation
+precip |> 
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = sum(precip, na.rm = TRUE)) |> # na.rm = TRUE is required due to missing data
+  autoplot() +
+  labs(title = paste("Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="Precipitation (mm)")
+```
 
 ```{r}
+# To be deleted
 # Plot of annual anomalies - static version
 precip_ann |> 
   ggplot(aes(x = year, y = anom, fill = anom >= 0)) +
@@ -121,6 +148,51 @@ precip_ann |>
 
 ```
 
+
+```{r}
+# Seasonal plot of monthly precipitation
+precip |>
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = sum(precip, na.rm = TRUE)) |> # na.rm = TRUE is required due to missing data
+  gg_season(precip, labels = "none") +
+  scale_colour_continuous(palette = "Spectral", guide = NULL) +
+  labs(title = paste("Seasonal Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="Precipitation (mm)") 
+```
+
+```{r}
+# Seasonal subseries plot of monthly precipitation
+precip |>
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = sum(precip, na.rm = TRUE)) |> # na.rm = TRUE is required due to missing data
+  gg_subseries(precip) +
+  labs(title = paste("Seasonal Subseries Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="Precipitation (mm)") 
+```
+
+```{r}
+# Seasonal lag plot of monthly precipitation
+precip |>
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = sum(precip, na.rm = TRUE)) |> # na.rm = TRUE is required due to missing data
+  gg_lag(precip, geom = "point", lags = 1:12) + # Can also use lags = c(3,6,8,12) etc.
+  labs(title = paste("Seasonal Lag Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
+       x="lag(Precipitation (mm), k)", 
+       y="Precipitation (mm)") 
+```
+
+```{r}
+# ACF plot of monthly precipitation
+precip |> 
+index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = sum(precip, na.rm = TRUE)) |> # na.rm = TRUE is required due to missing data 
+  ACF(precip, lag_max = 48) |> 
+  autoplot() +
+  labs(title = paste("ACF Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]),
+       y = "Autocorrelation")
+```
 
 ```{r}
 # Boxplot of monthly total precipitation by year
