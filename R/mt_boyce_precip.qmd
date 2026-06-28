@@ -162,17 +162,6 @@ components(dcmp_log10) |>
   
 ```
 
-```{r}
-# Plot of log10(monthly precipitation - daily average) with seasonally-adjusted trend line 
-components(dcmp_log10) |> 
-  as_tsibble() |> 
-  autoplot(log10_precip, colour = "grey") +
-  geom_line(aes(y=season_adjust), colour = "#0072B2") +
-  labs(title = paste("Plot of Seasonally-adjusted log(monthly precipitation)", RESPD[1], "to", RESPD[2]), 
-       x="Month", 
-       y="log10(monthly precipitation - daily average)")
-  
-```
 
 ```{r}
 # Plot of log(monthly precipitation) STL components
