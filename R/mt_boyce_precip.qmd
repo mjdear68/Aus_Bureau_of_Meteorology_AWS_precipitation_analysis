@@ -63,16 +63,16 @@ precip |>
   index_by(year = year(date)) |> # Use index_by for tsibble instead of group_by
   summarise(na = sum(is.na(precip))) |> 
   autoplot() +
-  labs(title = paste0("NA Per Year ", RESPD[1], " to ", RESPD[2]),
+  labs(title = "NA Per Year ",
        x = "Year",
        y = "Total NA")
 ```
 
 ```{r}
-# Set parameters
+# Set the research period
+
 RESPD <- c(1998,2025) # Research period
 
-# Filter for the research period
 precip <- precip |> 
   filter(year(date) >= RESPD[1] & year(date) <= RESPD[2])
 ```
@@ -106,23 +106,23 @@ precip |>
        y="Precipitation (mm)")
 ```
 ```{r}
-# Time-series plot of monthly precipitation - daily average
+# Time-series plot of daily average
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
   summarise(precip = sum(precip, na.rm = TRUE)/n()) |> # na.rm = TRUE is required due to missing data
   autoplot() +
-  labs(title = paste("Plot of Monthly Precipitation - Daily Average", RESPD[1], "to", RESPD[2]), 
+  labs(title = paste("Plot of daily average", RESPD[1], "to", RESPD[2]), 
        x="Month", 
        y="Daily Average Precipitation (mm)")
 ```
 
 ```{r}
-# Time-series plot of log10(monthly precipitation - daily average)
+# Time-series plot of log10(daily average)
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
   summarise(log10_precip = log10(sum(precip, na.rm = TRUE)/n())) |> # na.rm = TRUE is required due to missing data
   autoplot(log10_precip) +
-  labs(title = paste("Plot of log10(Monthly Precipitation - Daily Average)", RESPD[1], "to", RESPD[2]), 
+  labs(title = paste("Plot of log10(daily average)", RESPD[1], "to", RESPD[2]), 
        x="Month", 
        y="log10(Precipitation (mm))")
 ```
@@ -141,7 +141,7 @@ precip |>
 [FPP3 3.2 Time series components](https://otexts.com/fpp3/components.html)
 
 ```{r}
-# Decomposition of log10(monthly precipitation - daily average)
+# Decomposition of log10(daily average)
 dcmp_log10 <- precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
   summarise(log10_precip = log10(sum(precip, na.rm = TRUE)/n())) |> # na.rm = TRUE is required due to missing data
@@ -151,20 +151,22 @@ components(dcmp_log10)
 ```
 
 ```{r}
-# Plot of log10(monthly precipitation - daily average) with trend line
+# Plot of log10(daily average) with trend line
 components(dcmp_log10) |> 
   as_tsibble() |> 
   autoplot(log10_precip, colour = "grey") +
   geom_line(aes(y=trend), colour = "#D55E00") +
-  labs(title = paste("Plot of log10(monthly precipitation - daily average)", RESPD[1], "to", RESPD[2]), 
+  labs(title = paste("Plot of log10(daily average)", RESPD[1], "to", RESPD[2]), 
        x="Month", 
-       y="log10(monthly precipitation - daily average)")
+       y="log10(daily average)")
   
 ```
 
 
 ```{r}
-# Plot of log(monthly precipitation) STL components
-components(dcmp_log_mth) |> autoplot()
+# Plot of log10(daily average) STL components
+components(dcmp_log10) |> 
+  autoplot() +
+  labs(x = "Month")
 ```
 
