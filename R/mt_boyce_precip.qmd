@@ -120,8 +120,8 @@ precip |>
 # Time-series plot of log10(monthly precipitation - daily average)
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
-  summarise(precip = log10(sum(precip, na.rm = TRUE)/n())) |> # na.rm = TRUE is required due to missing data
-  autoplot() +
+  summarise(log10_precip = log10(sum(precip, na.rm = TRUE)/n())) |> # na.rm = TRUE is required due to missing data
+  autoplot(log10_precip) +
   labs(title = paste("Plot of log10(Monthly Precipitation - Daily Average)", RESPD[1], "to", RESPD[2]), 
        x="Month", 
        y="log10(Precipitation (mm))")
@@ -141,36 +141,36 @@ precip |>
 [FPP3 3.2 Time series components](https://otexts.com/fpp3/components.html)
 
 ```{r}
-# Decomposition of log(monthly precipitation)
-dcmp_log_mth <- precip |> 
+# Decomposition of log10(monthly precipitation - daily average)
+dcmp_log10 <- precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
-  summarise(log_precip = log(sum(precip, na.rm = TRUE))) |> # na.rm = TRUE is required due to missing data
-  model(stl = STL(log_precip)) 
+  summarise(log10_precip = log10(sum(precip, na.rm = TRUE)/n())) |> # na.rm = TRUE is required due to missing data
+  model(stl = STL(log10_precip)) 
 
-components(dcmp_mth)
+components(dcmp_log10)
 ```
 
 ```{r}
-# Plot of log(monthly precipitation) with trend line
-components(dcmp_log_mth) |> 
+# Plot of log10(monthly precipitation - daily average) with trend line
+components(dcmp_log10) |> 
   as_tsibble() |> 
-  autoplot(log_precip, colour = "grey") +
+  autoplot(log10_precip, colour = "grey") +
   geom_line(aes(y=trend), colour = "#D55E00") +
-  labs(title = paste("Plot of log(monthly precipitation)", RESPD[1], "to", RESPD[2]), 
+  labs(title = paste("Plot of log10(monthly precipitation - daily average)", RESPD[1], "to", RESPD[2]), 
        x="Month", 
-       y="log(monthly precipitation)")
+       y="log10(monthly precipitation - daily average)")
   
 ```
 
 ```{r}
-# Plot of log(monthly precipitation) with seasonally-adjusted trend line 
-components(dcmp_log_mth) |> 
+# Plot of log10(monthly precipitation - daily average) with seasonally-adjusted trend line 
+components(dcmp_log10) |> 
   as_tsibble() |> 
-  autoplot(log_precip, colour = "grey") +
+  autoplot(log10_precip, colour = "grey") +
   geom_line(aes(y=season_adjust), colour = "#0072B2") +
   labs(title = paste("Plot of Seasonally-adjusted log(monthly precipitation)", RESPD[1], "to", RESPD[2]), 
        x="Month", 
-       y="log(monthly precipitation)")
+       y="log10(monthly precipitation - daily average)")
   
 ```
 
