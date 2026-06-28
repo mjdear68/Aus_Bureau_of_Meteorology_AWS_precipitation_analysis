@@ -2,7 +2,7 @@
 title: "Mt Boyce Precipitation 2000 to 2025"
 author: "Michael Dear"
 date: 2026-06-17
-date-modified: 2026-06-17
+date-modified: 2026-06-28
 format: html
 execute:
   # echo: false      # Hides the source code blocks from the output
@@ -13,12 +13,22 @@ execute:
 
 ## Introduction
 
-Within the chosen locality, the period 2000 to 2019 (pd1) consisted of several dry and wet cycles, culminating in a major drought and bushfire season in the summer of 2019. The end of the drought at the beginning of 2020 signaled a period of above-average rainfall for several years before returning to a more average rainfall pattern by the end of 2025 (pd2). This project compares the annual and monthly rainfall for the two periods.
+Australian Bureau of Meteorology Automatic Weather Stations (AWS) produce long-term time series of climate variables including precipitation and temperature. These time series give insights into climatic cycles and climate change at a local level. For this project, a descriptive analysis of precipitation data from the Mt Boyce AWS in the Blue Mountains NSW for the 28-year period 1998 to 2025 inclusive. 
+
+The main reference for this project was 
+
+> Hyndman, R.J., & Athanasopoulos, G. (2021) Forecasting: principles and practice, 3rd edition, OTexts: Melbourne, Australia. OTexts.com/fpp3. Accessed on 2026-06-28.
+
+The above text will be referred to as FPP3 in this report.
 
 ### Objectives
 
-1. Analyse the annual and monthly precipitation anomalies for the Mt Boyce Automatic Weather Station (AWS 063292) using a 20 year (1995-2014) climatology.
-2. Create a reusable code framework for similar analyses.
+The two objectives for this study were
+
+1. To provide a descriptive analysis of the monthly precipitation time series from the Mt Boyce Automatic Weather Station (AWS 063292) for the period 1998 to 2025 inclusive.
+2. To create a reusable code framework for similar analyses.
+
+The body of this report contains the descriptive analysis. Computer-coding details are found in the code-block comments.
 
 ### Data
 
@@ -38,6 +48,8 @@ The downloaded data contained the following files:
 
 ## Project Setup
 
+This section establishes the code and data framework required for the remainder of the report.
+
 ```{r}
 # Load required libraries
 library(tidyverse)
@@ -49,6 +61,7 @@ library(ggtime) # Time-series plots
 theme_set(theme_minimal())
 ```
 
+The `tsibble` format was selected for the time series due to its compatibility with the `tidyverse` libraries.
 
 ```{r}
 # Load and prepare the monthly precipitation data
@@ -63,6 +76,8 @@ precip <- read.csv("../data/day/IDCJAC0009_063292_1800_Data.csv", na.strings = "
 glimpse(precip)
 ```
 
+An `NA` time series was plotted to determine the validity of data within the selected research period. Many `NA` were found to be present in the years before 1998. These years were subsequently excluded from the research period.
+
 ```{r}
 # Annual time-series plot of NA
 precip |> 
@@ -73,6 +88,7 @@ precip |>
        x = "Year",
        y = "Total NA")
 ```
+
 
 ```{r}
 # Set the research period
