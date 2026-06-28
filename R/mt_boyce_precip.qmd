@@ -105,6 +105,8 @@ glimpse(precip_ann)
 
 ### Time-series Plots
 
+[FPP3 Chapter 2 Time series graphics](https://otexts.com/fpp3/graphics.html)
+
 ```{r}
 # Time-series plot of annual precipitation
 precip |> 
@@ -117,7 +119,7 @@ precip |>
 ```
 
 ```{r}
-# Time-series plot of monthly precipitation
+# Time-series plot of monthly total precipitation
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
   summarise(precip = sum(precip, na.rm = TRUE)) |> # na.rm = TRUE is required due to missing data
@@ -126,7 +128,104 @@ precip |>
        x="Month", 
        y="Precipitation (mm)")
 ```
+```{r}
+# Time-series plot of monthly precipitation - daily average
+precip |> 
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = sum(precip, na.rm = TRUE)/n()) |> # na.rm = TRUE is required due to missing data
+  autoplot() +
+  labs(title = paste("Plot of Monthly Precipitation - Daily Average", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="Daily Average Precipitation (mm)")
+```
 
+```{r}
+# Time-series plot of log10(monthly precipitation - daily average)
+precip |> 
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = log10(sum(precip, na.rm = TRUE)/n())) |> # na.rm = TRUE is required due to missing data
+  autoplot() +
+  labs(title = paste("Plot of log10(Monthly Precipitation - Daily Average)", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="log10(Precipitation (mm))")
+```
+```{r}
+# Time-series plot of percentage of days per month with precipitation >= 1mm
+precip |> 
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = sum(precip >= 1, na.rm = TRUE)/n()*100) |> # na.rm = TRUE is required due to missing data
+  autoplot() +
+  labs(title = paste("Percentage of Days Per Month With Precipitation >= 1mm)", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="Percentage (%)")
+```
+### Decomposition
+
+[FPP3 3.2 Time series components](https://otexts.com/fpp3/components.html)
+
+```{r}
+# Decomposition of log(monthly precipitation)
+dcmp_log_mth <- precip |> 
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(log_precip = log(sum(precip, na.rm = TRUE))) |> # na.rm = TRUE is required due to missing data
+  model(stl = STL(log_precip)) 
+
+components(dcmp_mth)
+```
+
+```{r}
+# Plot of log(monthly precipitation) with trend line
+components(dcmp_log_mth) |> 
+  as_tsibble() |> 
+  autoplot(log_precip, colour = "grey") +
+  geom_line(aes(y=trend), colour = "#D55E00") +
+  labs(title = paste("Plot of log(monthly precipitation)", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="log(monthly precipitation)")
+  
+```
+
+```{r}
+# Plot of log(monthly precipitation) with seasonally-adjusted trend line 
+components(dcmp_log_mth) |> 
+  as_tsibble() |> 
+  autoplot(log_precip, colour = "grey") +
+  geom_line(aes(y=season_adjust), colour = "#0072B2") +
+  labs(title = paste("Plot of Seasonally-adjusted log(monthly precipitation)", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="log(monthly precipitation)")
+  
+```
+
+```{r}
+# Plot of log(monthly precipitation) STL components
+components(dcmp_log_mth) |> autoplot()
+```
+
+### Time Series Features
+
+[4.2 ACF features](https://otexts.com/fpp3/acf-features.html)
+
+```{r}
+# Features for the time series of log(monthly precipitation)
+precip |> 
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = log(sum(precip, na.rm = TRUE))) |>
+  features(precip, feat_acf)
+```
+
+[4.3 STL Features](https://otexts.com/fpp3/stlfeatures.html)
+
+```{r}
+# STL features for the time series of log(monthly precipitation)
+precip |> 
+  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
+  summarise(precip = log(sum(precip, na.rm = TRUE))) |>
+  features(precip, feat_stl)
+```
+
+
+### To be deleted
 ```{r}
 # To be deleted
 # Plot of annual anomalies - static version
