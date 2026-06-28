@@ -202,27 +202,7 @@ components(dcmp_log_mth) |>
 components(dcmp_log_mth) |> autoplot()
 ```
 
-### Time Series Features
 
-[4.2 ACF features](https://otexts.com/fpp3/acf-features.html)
-
-```{r}
-# Features for the time series of log(monthly precipitation)
-precip |> 
-  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
-  summarise(precip = log(sum(precip, na.rm = TRUE))) |>
-  features(precip, feat_acf)
-```
-
-[4.3 STL Features](https://otexts.com/fpp3/stlfeatures.html)
-
-```{r}
-# STL features for the time series of log(monthly precipitation)
-precip |> 
-  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
-  summarise(precip = log(sum(precip, na.rm = TRUE))) |>
-  features(precip, feat_stl)
-```
 
 
 ### To be deleted
