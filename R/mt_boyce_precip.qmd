@@ -59,9 +59,14 @@ library(tidyverse)
 library(tsibble) # Time-series data frames
 library(feasts) # Time-series functions
 library(ggtime) # Time-series plots
+library(RColorBrewer) # Palettes for plots
+library(gt) # Table formatting
 
 # Set theme for plots
 theme_set(theme_minimal())
+
+# Plot colours
+PLTCOL <- c("dodgerblue3", "orangered3") 
 ```
 
 The `tsibble` format was selected for the time series due to its compatibility with the `tidyverse` libraries.
@@ -121,7 +126,7 @@ precip_yr <- precip |>
 
 ## Analysis
 
-### Time-series Plots
+### Annual Time-series Plots
 
 The visualisations in this section are adapted from [FPP3 Chapter 2 Time series graphics](https://otexts.com/fpp3/graphics.html).
 
@@ -163,7 +168,7 @@ mean_yr <- precip_yr |>
   
 # Time-series plot of annual precipitation
 precip_yr |> 
-  autoplot(colour = "dodgerblue3") +
+  autoplot(colour = PLTCOL[1]) +
   geom_point() +
   geom_hline(yintercept = mean_yr, linetype = "dashed", colour = "grey") +
   annotate("text", x = 2000, y = mean_yr + 40, label = paste0("Mean = ", mean_yr, "mm"), angle = 0, color = "grey", hjust = -0.05) + # Use hjust to move text along horizontal
@@ -180,44 +185,72 @@ The differences in precipitation between consecutive years increased significant
 
 # Time-series plot of annual precipitation first differences
 precip_yr |> 
-  autoplot(precip_d1, colour = "orangered3") +
+  autoplot(precip_d1, colour = PLTCOL[2]) +
   geom_point() +
   labs(title = paste("Plot of Annual Precipitation First Differences", RESPD[1], "to", RESPD[2]), 
        x="Year", 
        y="Precipitation (mm)")
 ```
 
+### Monthly Time-series Plots
+
 ```{r}
 # Time-series plot of monthly total precipitation
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
   summarise(precip = sum(precip, na.rm = TRUE)) |> # na.rm = TRUE is required due to missing data
-  autoplot(colour = "dodgerblue3") +
+  autoplot(colour = PLTCOL[1]) +
   labs(title = paste("Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="Precipitation (mm)")
+```
+```{r}
+# Seasonal subseries plot
+precip_mth |> 
+  gg_subseries(colour = PLTCOL[1]) +
+  labs(title = paste("Subseries Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
+       x="Month", 
+       y="Precipitation (mm)")
+```
+```{r}
+# Boxplot of monthly precipitation distribution
+precip_mth |> 
+  mutate(month_name = factor(month(month, label = TRUE, abbr = TRUE))) |> # make a factor from month names
+  ggplot(aes(x = month_name, y = precip, fill = month_name)) +
+  scale_fill_manual(values = brewer.pal(12, "Set3")) +
+  geom_boxplot(show.legend = FALSE) +
+  labs(title = paste("Boxplot of Monthly Precipitation distribution", RESPD[1], "to", RESPD[2]), 
        x="Month", 
        y="Precipitation (mm)")
 ```
 
 ```{r}
-# Time-series plot of daily average
-precip |> 
-  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
-  summarise(precip = sum(precip, na.rm = TRUE)/n()) |> # na.rm = TRUE is required due to missing data
-  autoplot() +
-  labs(title = paste("Plot of Daily Average", RESPD[1], "to", RESPD[2]), 
-       x="Month", 
-       y="Precipitation (mm) - Daily Average")
+# Summary of monthly precipitation distribution
+precip_mth |> 
+  as.data.frame() |> # Convert to data frame to group_by month name as a factor
+  mutate(month_name = factor(month(month, label = TRUE, abbr = TRUE))) |> # make a factor from month names
+  group_by(Month = month_name) |> 
+  summarise(Mean = mean(precip, na.rm = TRUE),
+            Min = min(precip, na.rm = TRUE),
+            Q1 = quantile(precip, probs = 0.75),
+            Median = quantile(precip, probs = 0.5),
+            Q3 = quantile(precip, probs = 0.75),
+            Max = max(precip, na.rm = TRUE)) |> 
+  
+  gt() |> # Format ouptut
+  fmt_number(decimals = 0) # Rounding
+  
 ```
 
 ```{r}
-# Time-series plot of log10(daily average)
+# Time-series plot of daily average by month
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
-  summarise(log10_precip = log10(sum(precip, na.rm = TRUE)/n())) |> # na.rm = TRUE is required due to missing data
-  autoplot(log10_precip) +
-  labs(title = paste("Plot of log10(daily average)", RESPD[1], "to", RESPD[2]), 
+  summarise(precip = sum(precip, na.rm = TRUE)/n()) |> # na.rm = TRUE is required due to missing data
+  autoplot(colour = PLTCOL[1]) +
+  labs(title = paste("Plot of Daily Average by Month", RESPD[1], "to", RESPD[2]), 
        x="Month", 
-       y="log10(Precipitation (mm))")
+       y="Precipitation (mm) - Daily Average")
 ```
 
 ```{r}
@@ -225,42 +258,41 @@ precip |>
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
   summarise(precip = sum(precip >= 1, na.rm = TRUE)/n()*100) |> # na.rm = TRUE is required due to missing data
-  autoplot() +
+  autoplot(colour = PLTCOL[1]) +
   labs(title = paste("Percentage of Days Per Month With Precipitation >= 1mm)", RESPD[1], "to", RESPD[2]), 
        x="Month", 
        y="Percentage (%)")
 ```
+
 
 ### Decomposition
 
 [FPP3 3.2 Time series components](https://otexts.com/fpp3/components.html)
 
 ```{r}
-# Decomposition of log10(daily average)
-dcmp_log10 <- precip |> 
-  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
-  summarise(log10_precip = log10(sum(precip, na.rm = TRUE)/n())) |> # na.rm = TRUE is required due to missing data
-  model(stl = STL(log10_precip)) 
+# Decomposition of monthly precipitation
+dcmp <- precip_mth |> 
+  model(stl = STL(precip)) 
 
-components(dcmp_log10) |> 
+components(dcmp) |> 
   head()
 ```
 
 ```{r}
-# Plot of log10(daily average) with trend line
-components(dcmp_log10) |> 
+# Plot of monthly precipitation with trend line
+components(dcmp) |> 
   as_tsibble() |> 
-  autoplot(log10_precip, colour = "grey") +
-  geom_line(aes(y=trend), colour = "#D55E00") +
-  labs(title = paste("Plot of log10(daily average)", RESPD[1], "to", RESPD[2]), 
+  autoplot(precip, colour = PLTCOL[1]) +
+  geom_line(aes(y=trend), colour = PLTCOL[2]) +
+  labs(title = paste("Plot of Monthly Precipitation With STL Trend", RESPD[1], "to", RESPD[2]), 
        x="Month", 
-       y="log10(daily average)")
+       y="Precipitation (mm)")
   
 ```
 
 ```{r}
-# Plot of log10(daily average) STL components
-components(dcmp_log10) |> 
+# Plot of monthly precipitation STL components
+components(dcmp) |> 
   autoplot() +
   labs(x = "Month")
 ```
@@ -269,10 +301,8 @@ components(dcmp_log10) |>
 
 ```{r}
 # ACF plot of log10(daily average)
-precip |> 
-  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
-  summarise(log10_precip = log10(sum(precip, na.rm = TRUE)/n())) |> # na.rm = TRUE is required due to missing data
-  ACF(log10_precip) |> 
+precip_mth |> 
+  ACF(precip) |> 
   autoplot() +
-  labs(title = paste("ACF of log10(daily average)", RESPD[1], "to", RESPD[2]))
+  labs(title = paste("ACF of Monthly Precipitation", RESPD[1], "to", RESPD[2]))
 ```
