@@ -242,16 +242,6 @@ precip_mth |>
   
 ```
 
-```{r}
-# Time-series plot of daily average by month
-precip |> 
-  index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
-  summarise(precip = sum(precip, na.rm = TRUE)/n()) |> # na.rm = TRUE is required due to missing data
-  autoplot(colour = PLTCOL[1]) +
-  labs(title = paste("Plot of Daily Average by Month", RESPD[1], "to", RESPD[2]), 
-       x="Month", 
-       y="Precipitation (mm) - Daily Average")
-```
 
 ```{r}
 # Time-series plot of percentage of days per month with precipitation >= 1mm
@@ -273,10 +263,16 @@ precip |>
 # Decomposition of monthly precipitation
 dcmp <- precip_mth |> 
   model(stl = STL(precip)) 
-
-components(dcmp) |> 
-  head()
 ```
+
+
+```{r}
+# Plot of monthly precipitation STL components
+components(dcmp) |> 
+  autoplot() +
+  labs(x = "Month")
+```
+
 
 ```{r}
 # Plot of monthly precipitation with trend line
@@ -290,19 +286,4 @@ components(dcmp) |>
   
 ```
 
-```{r}
-# Plot of monthly precipitation STL components
-components(dcmp) |> 
-  autoplot() +
-  labs(x = "Month")
-```
 
-### Autocorrelation Function (ACF)
-
-```{r}
-# ACF plot of log10(daily average)
-precip_mth |> 
-  ACF(precip) |> 
-  autoplot() +
-  labs(title = paste("ACF of Monthly Precipitation", RESPD[1], "to", RESPD[2]))
-```
