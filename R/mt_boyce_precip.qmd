@@ -119,17 +119,37 @@ precip_yr <- precip |>
 
 ```
 
-
-
 ## Analysis
 
 ### Time-series Plots
 
 The visualisations in this section are adapted from [FPP3 Chapter 2 Time series graphics](https://otexts.com/fpp3/graphics.html).
 
-Figure @fig-precip_yr demonstrates three precipitation cycles that exhibit a short period (one to two years) of above-average precipitation followed by a steady decline, culminating in a sudden drop before the cycle is repeated. The only full cycle captured by the research period started with the drought of 2006, proceeding to above-average precipitation in 2007, dropping substantially in 2008 before climbing to a lesser maximum in 2010 before declining steadily into the severe drought of 2019. This represents a fourteen year period (inclusive) from minimum to minimum.
+The time-series plot of annual total precipitation (@fig-precip_yr) exhibits the following characteristics:
 
-Notably, the 2018 to 2019 drop in precipitation was larger than the 2005 to 2006 drop. Also, the period of above-average precipitation was more extreme and lasted three years (2020 - 2022) after the drought of 2019, compared with single-year high precipitation event in 2007, following the 2006 drought.
+**Trend**
+
+- No overall linear trend
+
+- Multiple-year cycles e.g. 2006-2019
+
+- Average for the research period was 1072mm
+
+**Extreme Dry**
+
+- Two extreme dry periods - "Millennium Drought" of 2000-2006; 2018-2019
+
+- 2006 was the driest year (640mm)
+
+- Less-extreme dry years - 2014 (927mm) and 2023 (834mm)
+
+**Extreme Wet**
+
+- Extreme wet years (La Niña) follow extreme dry years (El Niño) due to the [El Niño-Southern Oscillation (ENSO)](https://www.bom.gov.au/climate/enso/indices.shtml)
+
+- extended period of extreme wet at the end of 2019 drought
+
+- 2020 (2075mm), 2021 (1557mm), and 2022 (1586mm)
 
 ```{r}
 #| label: fig-precip_yr
@@ -143,7 +163,7 @@ mean_yr <- precip_yr |>
   
 # Time-series plot of annual precipitation
 precip_yr |> 
-  autoplot() +
+  autoplot(colour = "dodgerblue3") +
   geom_point() +
   geom_hline(yintercept = mean_yr, linetype = "dashed", colour = "grey") +
   annotate("text", x = 2000, y = mean_yr + 40, label = paste0("Mean = ", mean_yr, "mm"), angle = 0, color = "grey", hjust = -0.05) + # Use hjust to move text along horizontal
@@ -152,26 +172,27 @@ precip_yr |>
        y="Precipitation (mm)")
 ```
 
+The differences in precipitation between consecutive years increased significantly following the 2019 drought (@fig-precip_yr_d1).
+
 ```{r}
 #| label: fig-precip_yr_d1
 #| fig-cap: "Time-series plot of annual precipitation first differences"
 
 # Time-series plot of annual precipitation first differences
 precip_yr |> 
-  autoplot(precip_d1) +
+  autoplot(precip_d1, colour = "orangered3") +
   geom_point() +
   labs(title = paste("Plot of Annual Precipitation First Differences", RESPD[1], "to", RESPD[2]), 
        x="Year", 
        y="Precipitation (mm)")
 ```
 
-
 ```{r}
 # Time-series plot of monthly total precipitation
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
   summarise(precip = sum(precip, na.rm = TRUE)) |> # na.rm = TRUE is required due to missing data
-  autoplot() +
+  autoplot(colour = "dodgerblue3") +
   labs(title = paste("Plot of Monthly Precipitation", RESPD[1], "to", RESPD[2]), 
        x="Month", 
        y="Precipitation (mm)")
