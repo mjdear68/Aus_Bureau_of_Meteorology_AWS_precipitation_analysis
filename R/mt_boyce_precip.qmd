@@ -49,7 +49,49 @@ The downloaded data contained the following files:
 | IDCJAC0009_063292_1800_Data.csv | Daily total rainfall (mm) in long format |
 | IDCJAC0009_063292_1800_Note.txt | Notes about the data set                 |
 
-## Project Setup
+: Data set file names and descriptions
+
+### Summary
+
+**Trend and Cycles**
+
+- No trend was observed (@fig-precip_yr, @fig-stl_plot)
+
+- Multiple-year cycles moving between extreme dry () and extreme wet (), corresponding to the El Niño - La Niña conditions of the [El Niño-Southern Oscillation (ENSO)](https://www.bom.gov.au/climate/enso/indices.shtml) e.g. 2006-2019
+
+- Average annual precipitation for the research period was 1072mm
+
+**Extreme Dry**
+
+- Two extreme dry periods - "Millennium Drought" of 2000-2006; drought of late 2019
+
+- The Millennium Drought had 7 consecutive years below the average precipitation for the research period
+
+- 2006 was the driest year (640mm), followed by 2019 (710mm) and 2002 (733mm) (@tbl-driest_years)
+
+- Less-extreme dry years - 2014 (927mm) and 2023 (834mm)
+
+- The three driest months were Sep 2017 and Dec 2019 (both 0.4mm) and Jul 2017 (2.6mm) (@tbl-driest_mths)
+
+**Extreme Wet**
+
+- Extended period of extreme wet following the 2019 drought produced the three wettest years for the research period
+
+- The wettest year was 2022 (2075mm) with almost twice the mean rainfall for the research period, then 2020 (1586mm), and 2021 (1557mm) (@tbl-wettest_years)
+
+- The previous extreme wet period was for a single year (2007, 1436mm)
+
+- The three wettest months were Feb 2020 (560mm), Mar 2021 (518mm), and Mar 2022 (446mm), all occuring post-2019 (@tbl-wettest_mths)
+
+**Variation**
+
+- Trend towards larger extremes of precipitation, exemplified by the period from 2019 onwards (@fig-precip_yr, @fig-precip_yr_d1)
+
+- An increase in variation is particularly evident in the seasonal component of the monthly-precipitation STL plot (@fig-stl_plot)
+
+## Code
+
+### Setup
 
 This section establishes the code and data framework required for the remainder of the report.
 
@@ -124,37 +166,9 @@ precip_yr <- precip |>
 
 ```
 
-## Analysis
-
-### Annual Time-series Plots
+### Annual Time-series
 
 The visualisations in this section are adapted from [FPP3 Chapter 2 Time series graphics](https://otexts.com/fpp3/graphics.html).
-
-The time-series plot of annual total precipitation (@fig-precip_yr) exhibits the following characteristics:
-
-**Trend**
-
-- No overall linear trend
-
-- Multiple-year cycles e.g. 2006-2019
-
-- Average for the research period was 1072mm
-
-**Extreme Dry**
-
-- Two extreme dry periods - "Millennium Drought" of 2000-2006; 2018-2019
-
-- 2006 was the driest year (640mm)
-
-- Less-extreme dry years - 2014 (927mm) and 2023 (834mm)
-
-**Extreme Wet**
-
-- Extreme wet years (La Niña) follow extreme dry years (El Niño) due to the [El Niño-Southern Oscillation (ENSO)](https://www.bom.gov.au/climate/enso/indices.shtml)
-
-- extended period of extreme wet at the end of 2019 drought
-
-- 2020 (2075mm), 2021 (1557mm), and 2022 (1586mm)
 
 ```{r}
 #| label: fig-precip_yr
@@ -177,8 +191,6 @@ precip_yr |>
        y="Precipitation (mm)")
 ```
 
-The differences in precipitation between consecutive years increased significantly following the 2019 drought (@fig-precip_yr_d1).
-
 ```{r}
 #| label: fig-precip_yr_d1
 #| fig-cap: "Time-series plot of annual precipitation first differences"
@@ -192,9 +204,46 @@ precip_yr |>
        y="Precipitation (mm)")
 ```
 
+```{r}
+#| label: tbl-wettest_years
+#| tbl-cap: "Highest Annual Precipitation"
+
+# Wettest years
+precip_yr |> 
+  select(-precip_d1) |> 
+  arrange(desc(precip)) |> 
+  head(n = 3) |> 
+  gt() |> 
+  cols_label(
+    year = "Year",
+    precip = "Precipitation (mm)"
+  )
+
+```
+
+```{r}
+#| label: tbl-driest_years
+#| tbl-cap: "Lowest Annual Precipitation"
+
+# Driest years
+precip_yr |> 
+  select(-precip_d1) |> 
+  arrange(precip) |> 
+  head(n = 3) |> 
+  gt() |> 
+  cols_label(
+    year = "Year",
+    precip = "Precipitation (mm)"
+  )
+
+```
+
 ### Monthly Time-series Plots
 
 ```{r}
+#| label: fig-precip_mth
+#| fig-cap: "Time-series plot of monthly total precipitation"
+
 # Time-series plot of monthly total precipitation
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
@@ -204,7 +253,11 @@ precip |>
        x="Month", 
        y="Precipitation (mm)")
 ```
+
 ```{r}
+#| label: fig-precip_seasonal_sub
+#| fig-cap: "Seasonal subseries plot of monthly precipitation"
+
 # Seasonal subseries plot
 precip_mth |> 
   gg_subseries(colour = PLTCOL[1]) +
@@ -212,7 +265,11 @@ precip_mth |>
        x="Month", 
        y="Precipitation (mm)")
 ```
+
 ```{r}
+#| label: fig-precip_mth_boxplot
+#| fig-cap: "Boxplot of monthly precipitation distribution"
+
 # Boxplot of monthly precipitation distribution
 precip_mth |> 
   mutate(month_name = factor(month(month, label = TRUE, abbr = TRUE))) |> # make a factor from month names
@@ -225,7 +282,10 @@ precip_mth |>
 ```
 
 ```{r}
-# Summary of monthly precipitation distribution
+#| label: tbl-precip_mth_summary
+#| tbl-cap: "Summary statistics for monthly precipitation"
+
+# Summary statistics for monthly precipitation
 precip_mth |> 
   as.data.frame() |> # Convert to data frame to group_by month name as a factor
   mutate(month_name = factor(month(month, label = TRUE, abbr = TRUE))) |> # make a factor from month names
@@ -242,8 +302,44 @@ precip_mth |>
   
 ```
 
+```{r}
+#| label: tbl-wettest_mths
+#| tbl-cap: "Highest Monthly Precipitation"
+
+# Wettest months
+precip_mth |> 
+  select(-precip_d1) |> 
+  arrange(desc(precip)) |> 
+  head(n = 3) |> 
+  gt() |> 
+  cols_label(
+    month = "Month",
+    precip = "Precipitation (mm)"
+  )
+
+```
 
 ```{r}
+#| label: tbl-driest_mths
+#| tbl-cap: "Lowest Monthly Precipitation"
+
+# Driest months
+precip_mth |> 
+  select(-precip_d1) |> 
+  arrange(precip) |> 
+  head(n = 3) |> 
+  gt() |> 
+  cols_label(
+    month = "Month",
+    precip = "Precipitation (mm)"
+  )
+
+```
+
+```{r}
+#| label: fig-precip_mth_gt_1mm
+#| fig-cap: "Percentage of days per month with precipitation >= 1mm"
+
 # Time-series plot of percentage of days per month with precipitation >= 1mm
 precip |> 
   index_by(month = yearmonth(date)) |> # Use index_by for tsibble instead of group_by
@@ -254,8 +350,9 @@ precip |>
        y="Percentage (%)")
 ```
 
+### STL Decomposition
 
-### Decomposition
+STL is an abbreviation for "Seasonal and Trend decomposition Using Loess".
 
 [FPP3 3.2 Time series components](https://otexts.com/fpp3/components.html)
 
@@ -265,16 +362,19 @@ dcmp <- precip_mth |>
   model(stl = STL(precip)) 
 ```
 
-
 ```{r}
+#| label: fig-stl_plot
+#| fig-cap: "Plot of STL decomposition for monthly precipitation"
 # Plot of monthly precipitation STL components
 components(dcmp) |> 
   autoplot() +
   labs(x = "Month")
 ```
 
-
 ```{r}
+#| label: fig-precip_mth_stl_trend
+#| fig-cap: "Plot of monthly precipitation with STL trend line"
+
 # Plot of monthly precipitation with trend line
 components(dcmp) |> 
   as_tsibble() |> 
@@ -285,5 +385,3 @@ components(dcmp) |>
        y="Precipitation (mm)")
   
 ```
-
-
