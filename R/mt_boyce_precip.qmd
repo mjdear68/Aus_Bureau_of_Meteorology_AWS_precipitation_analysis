@@ -238,7 +238,7 @@ precip_yr |>
 
 ```
 
-### Monthly Time-series Plots
+### Monthly Time-series
 
 ```{r}
 #| label: fig-precip_mth
